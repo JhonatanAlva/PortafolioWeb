@@ -19,10 +19,12 @@
   <meta property="og:image" content="https://portafolio-web-ruddy-seven.vercel.app/assets/profile/foto.jpg" />
 
   <!-- Tailwind -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Versión fija: este CDN no envía CORS, por lo que no admite SRI. Ideal: compilar Tailwind a un CSS propio. -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 
   <!-- Animaciones -->
-  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet"
+    integrity="sha384-/rJKQnzOkEo+daG0jMjU1IwwY9unxt1NBw3Ef2fmOJ3PW/TfAg2KXVoWwMZQZtw9" crossorigin="anonymous" />
 
   <style>
     body {
@@ -82,7 +84,7 @@
       <div class="flex items-center gap-2 md:gap-4">
 
         <!-- MOBILE MENU BUTTON -->
-        <button onclick="toggleMobileMenu()" class="
+        <button id="mobileMenuBtn" type="button" aria-label="Abrir menú" class="
         md:hidden
         border border-gray-700
         px-3 py-1.5
@@ -95,7 +97,7 @@
         </button>
 
         <!-- LANGUAGE BUTTON -->
-        <button onclick="toggleLang()" class="
+        <button id="langBtn" type="button" class="
         border border-gray-600
         px-3 md:px-4
         py-1.5
@@ -122,15 +124,15 @@
     ">
       <nav class="flex flex-col gap-4 text-gray-300">
 
-        <a href="#about" onclick="toggleMobileMenu()" class="hover:text-orange-400 transition">
+        <a href="#about" class="hover:text-orange-400 transition">
           Sobre mí
         </a>
 
-        <a href="#projects" onclick="toggleMobileMenu()" class="hover:text-orange-400 transition">
+        <a href="#projects" class="hover:text-orange-400 transition">
           Proyectos
         </a>
 
-        <a href="#contact" onclick="toggleMobileMenu()" class="hover:text-orange-400 transition">
+        <a href="#contact" class="hover:text-orange-400 transition">
           Contacto
         </a>
 
@@ -401,16 +403,16 @@ transition duration-500
 
     <!-- FILTROS -->
     <div id="filterButtons" class="flex justify-center gap-4 mb-10">
-      <button data-filter="all" onclick="filterProjects('all')" class="bg-orange-500 px-4 py-2 rounded transition">
+      <button type="button" data-filter="all" class="bg-orange-500 px-4 py-2 rounded transition">
         All
       </button>
-      <button data-filter="erp" onclick="filterProjects('erp')" class="bg-gray-700 px-4 py-2 rounded transition">
+      <button type="button" data-filter="erp" class="bg-gray-700 px-4 py-2 rounded transition">
         ERP
       </button>
-      <button data-filter="finance" onclick="filterProjects('finance')" class="bg-gray-700 px-4 py-2 rounded transition">
+      <button type="button" data-filter="finance" class="bg-gray-700 px-4 py-2 rounded transition">
         Finance
       </button>
-      <button data-filter="otros" onclick="filterProjects('otros')" class="bg-gray-700 px-4 py-2 rounded transition">
+      <button type="button" data-filter="otros" class="bg-gray-700 px-4 py-2 rounded transition">
         Otros
       </button>
     </div>
@@ -511,7 +513,7 @@ transition
         Por favor completa todos los campos antes de enviar.
       </p>
 
-      <button type="button" onclick="sendWhatsApp()"
+      <button id="sendBtn" type="button"
         class="bg-orange-500 w-full py-3 rounded-lg mt-5 hover:bg-orange-600 transition font-medium">
         Enviar mensaje
       </button>
@@ -524,11 +526,10 @@ transition
     <p>© 2026 Jhonatan Alvarado — Full Stack Developer</p>
   </footer>
 
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"
+    integrity="sha384-wziAfh6b/qT+3LrqebF9WeK4+J5sehS6FA10J1t3a866kJ/fvU5UwofWnQyzLtwu"
+    crossorigin="anonymous"></script>
   <script src="script.js"></script>
-  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
-  <script>
-    AOS.init();
-  </script>
 </body>
 
 </html>

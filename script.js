@@ -158,6 +158,30 @@ const projects = [
 ];
 
 // =========================
+// UTILIDADES DE SEGURIDAD
+// =========================
+// Escapa texto antes de insertarlo en HTML (evita XSS si los datos
+// llegan a venir de una fuente externa en el futuro).
+function escapeHTML(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Solo permite enlaces http(s); cualquier otro esquema (javascript:, data:...) se descarta.
+function safeUrl(url) {
+  try {
+    const u = new URL(url, window.location.href);
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+// =========================
 // CONTENEDOR
 // =========================
 const container = document.getElementById("projectsContainer");
@@ -166,19 +190,21 @@ const container = document.getElementById("projectsContainer");
 // RENDER PROYECTOS
 // =========================
 function renderProjects(list) {
-  container.innerHTML = "";
+  container.innerHTML = list
+    .map((p) => {
+      const index = projects.indexOf(p);
+      const title = escapeHTML(p.title);
+      const desc = p.description[currentLang];
+      const demo = p.demo ? safeUrl(p.demo) : null;
 
-  list.forEach((p) => {
-    const desc = p.description[currentLang];
-
-    container.innerHTML += `
-      <div class="group bg-gray-800 rounded-2xl overflow-hidden 
+      return `
+      <div class="group bg-gray-800 rounded-2xl overflow-hidden
       hover:scale-[1.03] transition duration-500 cursor-pointer
       border border-gray-700 hover:border-orange-500/40 flex flex-col">
 
         <!-- IMAGE -->
         <div class="overflow-hidden">
-          <img src="${p.images[0]}" alt="Captura del proyecto ${p.title}"
+          <img src="${escapeHTML(p.images[0])}" alt="Captura del proyecto ${title}"
             class="w-full h-56 object-cover
             group-hover:scale-110 transition duration-700">
         </div>
@@ -187,12 +213,12 @@ function renderProjects(list) {
         <div class="p-5 flex flex-col flex-1">
 
           <h3 class="font-bold text-xl mb-3 text-white">
-            ${p.title}
+            ${title}
           </h3>
 
           <!-- DESCRIPCIÓN -->
           <ul class="text-sm text-gray-400 space-y-1 mb-4">
-            ${desc.map((d) => `<li>• ${d}</li>`).join("")}
+            ${desc.map((d) => `<li>• ${escapeHTML(d)}</li>`).join("")}
           </ul>
 
           <!-- TECH -->
@@ -205,20 +231,19 @@ function renderProjects(list) {
                 text-orange-400 border border-orange-500/30
                 px-3 py-1 text-xs rounded-full
               ">
-                ${t}
+                ${escapeHTML(t)}
               </span>
             `,
               )
               .join("")}
           </div>
 
-                    <!-- BUTTONS -->
+          <!-- BUTTONS -->
           <div class="mt-5 flex gap-3">
 
             <!-- VER PROYECTO -->
-            <button 
-              onclick='openGallery(${JSON.stringify(p.images)}, ${JSON.stringify(p.title)})'
-              class="bg-orange-500 px-5 py-2 rounded-lg 
+            <button type="button" data-gallery="${index}"
+              class="bg-orange-500 px-5 py-2 rounded-lg
               hover:bg-orange-600 transition w-full font-medium"
             >
               ${currentLang === "es" ? "Ver Proyecto" : "View Project"}
@@ -226,12 +251,13 @@ function renderProjects(list) {
 
             <!-- VER DEMO -->
             ${
-              p.demo
+              demo
                 ? `
-              <a 
-                href="${p.demo}" 
+              <a
+                href="${escapeHTML(demo)}"
                 target="_blank"
-                class="bg-gray-700 px-5 py-2 rounded-lg 
+                rel="noopener noreferrer"
+                class="bg-gray-700 px-5 py-2 rounded-lg
                 hover:bg-gray-600 transition w-full font-medium text-center"
               >
                 ${currentLang === "es" ? "Ver Demo" : "Live Demo"}
@@ -245,8 +271,17 @@ function renderProjects(list) {
         </div>
       </div>
     `;
-  });
+    })
+    .join("");
 }
+
+// Un solo listener para todos los botones "Ver Proyecto" (sin onclick en línea).
+container.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-gallery]");
+  if (!btn) return;
+  const project = projects[Number(btn.dataset.gallery)];
+  if (project) openGallery(project.images, project.title);
+});
 
 // =========================
 // INICIALIZAR
@@ -267,34 +302,43 @@ function filterProjects(type) {
   renderProjects(projects.filter((p) => p.category === type));
 }
 
+document.querySelectorAll("#filterButtons button").forEach((btn) => {
+  btn.addEventListener("click", () => filterProjects(btn.dataset.filter));
+});
+
 // =========================
 // MODAL GALERÍA
 // =========================
+const modal = document.getElementById("modal");
+let currentImages = [];
+let currentIndex = 0;
+let currentGalleryTitle = "";
+
 function openGallery(images, title = "Proyecto") {
-  const modal = document.getElementById("modal");
+  const safeTitle = escapeHTML(title);
 
   modal.innerHTML = `
     <div class="relative w-[90%] max-w-6xl bg-[#020617] rounded-2xl p-6 shadow-2xl">
 
-      <button onclick="closeModal()"
+      <button type="button" data-action="close" aria-label="Cerrar"
         class="absolute top-4 right-4 bg-red-500 px-3 py-1 rounded hover:bg-red-600">
         ✕
       </button>
 
       <div class="flex items-center gap-4">
 
-        <button onclick="prevSlide()"
+        <button type="button" data-action="prev" aria-label="Anterior"
           class="text-white text-3xl px-3 hover:text-orange-400">
           ‹
         </button>
 
         <div class="flex-1">
           <img id="sliderImage"
-            src="${images[0]}" alt="${title} - imagen 1 de ${images.length}"
+            src="${escapeHTML(images[0])}" alt="${safeTitle} - imagen 1 de ${images.length}"
             class="w-full h-[500px] object-contain rounded-xl">
         </div>
 
-        <button onclick="nextSlide()"
+        <button type="button" data-action="next" aria-label="Siguiente"
           class="text-white text-3xl px-3 hover:text-orange-400">
           ›
         </button>
@@ -305,8 +349,8 @@ function openGallery(images, title = "Proyecto") {
         ${images
           .map(
             (img, i) => `
-          <img src="${img}" alt="${title} - miniatura ${i + 1}"
-            onclick="goToSlide(${i})"
+          <img src="${escapeHTML(img)}" alt="${safeTitle} - miniatura ${i + 1}"
+            data-slide="${i}"
             class="w-24 h-16 object-cover rounded cursor-pointer hover:scale-110 transition">
         `,
           )
@@ -318,22 +362,30 @@ function openGallery(images, title = "Proyecto") {
 
   modal.classList.remove("hidden");
 
-  window.currentImages = images;
-  window.currentIndex = 0;
-  window.currentGalleryTitle = title;
-
-  modal.onclick = (e) => {
-    if (e.target.id === "modal") closeModal();
-  };
+  currentImages = images;
+  currentIndex = 0;
+  currentGalleryTitle = title;
 }
 
+// Delegación de eventos del modal (cerrar, anterior, siguiente, miniaturas).
+modal.addEventListener("click", (e) => {
+  if (e.target === modal) return closeModal();
+
+  const action = e.target.closest("[data-action]")?.dataset.action;
+  if (action === "close") return closeModal();
+  if (action === "prev") return prevSlide();
+  if (action === "next") return nextSlide();
+
+  const thumb = e.target.closest("[data-slide]");
+  if (thumb) goToSlide(Number(thumb.dataset.slide));
+});
+
 function closeModal() {
-  document.getElementById("modal").classList.add("hidden");
+  modal.classList.add("hidden");
 }
 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  const modal = document.getElementById("modal");
   if (!modal.classList.contains("hidden")) closeModal();
 });
 
@@ -356,13 +408,21 @@ function goToSlide(index) {
 function updateSlider() {
   const sliderImage = document.getElementById("sliderImage");
   sliderImage.src = currentImages[currentIndex];
-  sliderImage.alt = `${window.currentGalleryTitle} - imagen ${currentIndex + 1} de ${currentImages.length}`;
+  sliderImage.alt = `${currentGalleryTitle} - imagen ${currentIndex + 1} de ${currentImages.length}`;
 }
 
+// =========================
+// MENÚ MÓVIL
+// =========================
 function toggleMobileMenu() {
   const menu = document.getElementById("mobileMenu");
   menu.classList.toggle("hidden");
 }
+
+document.getElementById("mobileMenuBtn").addEventListener("click", toggleMobileMenu);
+document.querySelectorAll("#mobileMenu a").forEach((link) => {
+  link.addEventListener("click", toggleMobileMenu);
+});
 
 // =========================
 // TRADUCCIÓN GENERAL
@@ -464,6 +524,8 @@ function toggleLang() {
   renderProjects(projects);
 }
 
+document.getElementById("langBtn").addEventListener("click", toggleLang);
+
 // =========================
 // SCROLL SUAVE
 // =========================
@@ -510,7 +572,19 @@ function sendWhatsApp() {
   errorEl.classList.add("hidden");
 
   const [name, email, subject, message] = fields.map((f) => f.value.trim());
-  const text = `Hola, soy ${name}%0AEmail: ${email}%0AAsunto: ${subject}%0AMensaje: ${message}`;
+  const text = `Hola, soy ${name}\nEmail: ${email}\nAsunto: ${subject}\nMensaje: ${message}`;
 
-  window.open(`https://wa.me/50255328760?text=${text}`, "_blank");
+  // encodeURIComponent evita que &, #, % u otros caracteres corten el mensaje.
+  window.open(
+    `https://wa.me/50255328760?text=${encodeURIComponent(text)}`,
+    "_blank",
+    "noopener,noreferrer",
+  );
 }
+
+document.getElementById("sendBtn").addEventListener("click", sendWhatsApp);
+
+// =========================
+// ANIMACIONES
+// =========================
+if (window.AOS) AOS.init();
